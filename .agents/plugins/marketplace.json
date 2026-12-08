@@ -1,0 +1,20 @@
+{
+  "name": "octarail",
+  "interface": {
+    "displayName": "octarail"
+  },
+  "plugins": [
+    {
+      "name": "octarail",
+      "source": {
+        "source": "local",
+        "path": "./plugins/octarail"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

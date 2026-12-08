@@ -1,0 +1,15 @@
+{
+  "description": "Puts the core octarail gateway rules into every session.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"octarail gateway (MCP server octarail or octarail-<customer>): before the first tool of an integration, call <prefix>_gateway_list_skills and follow its rules, then read every skill that fits the task with <prefix>_gateway_read_skill. Every Stop in a skill ends your turn. At the start of each stage, and after the conversation was summarized, read the skill of the stage again. One integration per task. The skill octarail has the details.\"}}'"
+          }
+        ]
+      }
+    ]
+  }
+}

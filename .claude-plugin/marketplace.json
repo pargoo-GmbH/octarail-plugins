@@ -1,0 +1,14 @@
+{
+  "name": "octarail",
+  "owner": {
+    "name": "pargoo GmbH"
+  },
+  "description": "Plugins that connect AI clients to the octarail MCP gateway.",
+  "plugins": [
+    {
+      "name": "octarail",
+      "source": "./plugins/octarail",
+      "description": "The octarail MCP gateway and the skill that loads each integration's skills from it."
+    }
+  ]
+}

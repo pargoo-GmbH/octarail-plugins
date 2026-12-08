@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "octarail": {
+      "url": "https://mcp.octarail.com/",
+      "scopes": ["openid", "profile", "email", "offline_access"],
+      "oauth": {
+        "client_id": "403071890479917662",
+        "callback_port": 8790
+      }
+    }
+  }
+}

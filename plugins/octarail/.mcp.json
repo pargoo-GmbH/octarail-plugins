@@ -2,7 +2,7 @@
   "mcpServers": {
     "octarail": {
       "type": "http",
-      "url": "https://mcp.octarail.com/${user_config.customer}",
+      "url": "https://mcp.octarail.com/",
       "oauth": {
         "clientId": "403071890479917662",
         "callbackPort": 8791

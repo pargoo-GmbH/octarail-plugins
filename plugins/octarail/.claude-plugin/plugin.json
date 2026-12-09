@@ -1,19 +1,10 @@
 {
   "name": "octarail",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Connects Claude Code to the octarail MCP gateway and adds the skill that loads each integration's skills from the gateway.",
   "author": {
     "name": "pargoo GmbH"
   },
   "repository": "https://github.com/pargoo-GmbH/octarail-plugins",
-  "license": "MIT",
-  "userConfig": {
-    "customer": {
-      "type": "string",
-      "title": "Customer",
-      "description": "Your customer's short name, as in your MCP address in My connections (https://mcp.octarail.com/<customer>). Leave empty only if you belong to one customer.",
-      "required": false,
-      "default": ""
-    }
-  }
+  "license": "MIT"
 }

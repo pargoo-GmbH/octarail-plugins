@@ -8,19 +8,19 @@ A plugin marketplace for Claude Code and Codex with one plugin, `octarail`. It c
 
 The plugin holds no customer data and no integration skills. Those come from the gateway after you sign in.
 
-Your MCP address and short customer name are in **My connections** at [portal.octarail.com](https://portal.octarail.com). The portal shows these commands with your values filled in.
+The plugin's server uses the general address, which serves you while you belong to exactly one customer. Your MCP addresses are in **My connections** at [portal.octarail.com](https://portal.octarail.com). The portal shows these commands with your values filled in.
 
 ## Claude Code
 
-Install, with your customer's short name:
+Install:
 
 ```bash
-claude plugin install octarail --marketplace pargoo-GmbH/octarail-plugins --config customer=<customer>
+claude plugin install octarail --marketplace pargoo-GmbH/octarail-plugins
 ```
 
-Then open `/mcp` in Claude Code and choose Authenticate on `plugin:octarail:octarail`.
+Then open `/mcp` in Claude Code and choose Authenticate on `plugin:octarail:octarail`. In the Claude desktop app, choose Connect on `octarail` in the session's MCP servers.
 
-To change the customer later, run `/plugin configure octarail@octarail` in Claude Code. Without a customer the server uses the general address, which works only while you belong to exactly one customer.
+If you belong to several customers, the general address answers with the list of your addresses instead: turn off `plugin:octarail:octarail` in `/mcp` and add each customer as its own server (see [More than one customer](#more-than-one-customer)).
 
 Update:
 
@@ -70,13 +70,14 @@ Remove: `codex plugin remove octarail@octarail`.
 
 ## More than one customer
 
-The plugin's server serves one customer. Add each further customer from My connections as its own server, `octarail-<customer>`. Do not add a server there for the customer the plugin already uses, or the client lists every tool twice.
+The plugin's server serves one customer: in Claude Code the general address, so only while you belong to exactly one; in Codex the address set in `config.toml` above. Add each further customer from My connections as its own server, `octarail-<customer>`. In Claude Code, turn off `plugin:octarail:octarail` in `/mcp` and add every customer that way. Do not add a server for the customer the plugin's server already uses, or the client lists every tool twice.
 
 ## Changing the plugin
 
 - Both clients read the marketplace from the repository root: `.claude-plugin/marketplace.json` (Claude Code) and `.agents/plugins/marketplace.json` (Codex).
 - Claude Code reads `plugins/octarail/.claude-plugin/plugin.json` and `.mcp.json`; Codex reads `.codex-plugin/plugin.json` and `codex-mcp.json`. The Codex hook is the same command as `hooks/hooks.json`, inside `.codex-plugin/plugin.json`. Change both halves together.
 - Raise the version in both `plugin.json` files with every change: clients only pick up a new version.
+- Keep the MCP address free of `${user_config.*}`: the Claude desktop app compares the address before it fills in plugin options, so sign-in there fails.
 - `node scripts/check.mjs` checks that the halves agree; `claude plugin validate .` and `claude plugin validate plugins/octarail` check the manifests. CI runs all three.
 - Release: merge to `main`, then `claude plugin tag plugins/octarail --push`, which tags `octarail--v<version>`. Note the change in `CHANGELOG.md`.
 

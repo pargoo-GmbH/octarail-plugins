@@ -50,9 +50,13 @@ for (const entry of claudeMarket.plugins) {
   for (const [name, server] of Object.entries(claudeServers)) {
     const other = codexServers[name];
     if (!other) continue;
-    // Claude Code appends the customer chosen in userConfig; Codex uses the general address.
+    // The Claude desktop app checks a plugin server's address without substituting ${user_config.*}.
     expect(
-      server.url.replace('${user_config.customer}', '') === other.url,
+      !server.url.includes('${'),
+      `${entry.name}/${name}: the MCP address must not contain variables`,
+    );
+    expect(
+      server.url === other.url,
       `${entry.name}/${name}: MCP addresses differ`,
     );
     expect(

@@ -1,5 +1,5 @@
 // Checks what `claude plugin validate` does not: each plugin is the prd connector and skills only, and its skills
-// name exactly the gateway's current tools, in sentences of at most 25 words.
+// start with the gateway's entry tool and name no tool the gateway does not have, in sentences of at most 25 words.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -43,11 +43,16 @@ const componentKeys = [
 
 // The gateway's own tools (`gatewayToolNames` in the gateway's `modules/integrations/names/tool-prefix.ts`).
 const gatewayTools = [
+  'octarail_list_integrations',
   'octarail_list_skills',
   'octarail_read_skill',
   'octarail_connect',
   'octarail_upload_file',
 ];
+
+// The tool a skill must start with: it returns the customer's integrations and the gateway's rules, which lead to
+// the other tools.
+const entryTool = 'octarail_list_integrations';
 
 // Per-integration tools the gateway removed in ADR-031, as a whole tool name with any prefix.
 const removedTool =
@@ -159,9 +164,7 @@ for (const entry of market.plugins) {
     }
   }
 
-  for (const tool of gatewayTools) {
-    expect(named.has(tool), `${entry.name}: no skill names ${tool}`);
-  }
+  expect(named.has(entryTool), `${entry.name}: no skill names ${entryTool}`);
 }
 
 if (errors.length > 0) {

@@ -1,5 +1,5 @@
-// Checks what `claude plugin validate` does not: each plugin is a connector and skills only, its MCP address works
-// in the Claude desktop app and points at prd, and its skills name only the gateway's current tools.
+// Checks what `claude plugin validate` does not: each plugin is the prd connector and skills only, and its skills
+// name exactly the gateway's current tools.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -8,20 +8,70 @@ const expect = (ok, message) => {
   if (!ok) errors.push(message);
 };
 
-// What a plugin may hold: its manifest, its MCP servers and its skills. No hooks: the gateway sends its rules in the
-// descriptions and results of its octarail_ tools (octarail ADR-031 section 9).
+// The connector, as the plugin ships it: the prd gateway and its Zitadel MCP client. Change it here on purpose only.
+// The address has no ${user_config.*}: the Claude desktop app checks a plugin server's address without filling it in.
+const connector = {
+  octarail: {
+    type: 'http',
+    url: 'https://mcp.octarail.com/',
+    oauth: { clientId: '403071890479917662', callbackPort: 8791 },
+  },
+};
+
+// What a plugin may hold: its manifest, its MCP servers and its skills, in the default places. No hooks: the gateway
+// sends its rules in the descriptions and results of its octarail_ tools (octarail ADR-031 section 9).
 const allowedEntries = new Set(['.claude-plugin', '.mcp.json', 'skills']);
+const allowedManifestKeys = new Set([
+  'name',
+  'version',
+  'description',
+  'author',
+  'homepage',
+  'repository',
+  'license',
+  'keywords',
+]);
+const componentKeys = [
+  'commands',
+  'agents',
+  'skills',
+  'hooks',
+  'mcpServers',
+  'lspServers',
+  'outputStyles',
+];
 
 // The gateway's own tools (`gatewayToolNames` in the gateway's `modules/integrations/names/tool-prefix.ts`).
-const gatewayTools = new Set([
+const gatewayTools = [
   'octarail_list_skills',
   'octarail_read_skill',
   'octarail_connect',
   'octarail_upload_file',
-]);
+];
 
-// Tool names the gateway removed in ADR-031.
-const removedTools = /_gateway_(list|read)_skill|(begin|finish)_image_upload|<prefix>_connect/;
+// Per-integration tools the gateway removed in ADR-031, as a whole tool name with any prefix.
+const removedTool =
+  /^[a-z0-9-]*_(gateway_list_skills|gateway_read_skill|begin_image_upload|finish_image_upload|connect)$/;
+
+/** A tool name as the gateway serves it: Claude Code's `mcp__<server>__` namespace taken off. */
+const gatewayName = (token) =>
+  token.startsWith('mcp__') ? token.slice(token.lastIndexOf('__') + 2) : token;
+
+/** The front matter's `key: value` lines, one line each, quotes taken off. */
+function frontMatter(text) {
+  const block = text.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n/)?.[1];
+  const values = {};
+
+  for (const line of block?.split('\n') ?? []) {
+    const match = line.match(/^([A-Za-z-]+):\s*(.*?)\s*$/);
+
+    if (match) {
+      values[match[1]] = match[2].replace(/^(["'])(.*)\1$/, '$2');
+    }
+  }
+
+  return block === undefined ? undefined : values;
+}
 
 const market = read('.claude-plugin/marketplace.json');
 
@@ -34,31 +84,29 @@ for (const entry of market.plugins) {
     entry.version === undefined || entry.version === plugin.version,
     `${entry.name}: versions differ (marketplace ${entry.version}, plugin.json ${plugin.version})`,
   );
-  expect(plugin.hooks === undefined, `${entry.name}: plugin.json must not declare hooks`);
 
-  for (const name of readdirSync(dir)) {
+  for (const key of Object.keys(plugin)) {
+    expect(allowedManifestKeys.has(key), `${entry.name}: plugin.json must not declare ${key}`);
+  }
+
+  for (const key of componentKeys) {
+    expect(!(key in entry), `${entry.name}: the marketplace entry must not declare ${key}`);
+  }
+
+  for (const name of readdirSync(dir).filter((name) => name !== '.DS_Store')) {
     expect(allowedEntries.has(name), `${entry.name}: unexpected ${dir}/${name}`);
   }
 
-  const servers = Object.entries(read(`${dir}/.mcp.json`).mcpServers);
-  expect(servers.length > 0, `${entry.name}: .mcp.json names no server`);
-
-  for (const [name, server] of servers) {
-    // The Claude desktop app checks a plugin server's address without substituting ${user_config.*}.
-    expect(
-      !server.url.includes('${'),
-      `${entry.name}/${name}: the MCP address must not contain variables`,
-    );
-    expect(
-      new URL(server.url).origin === 'https://mcp.octarail.com',
-      `${entry.name}/${name}: the MCP address must be on https://mcp.octarail.com (prd)`,
-    );
-    expect(server.oauth?.clientId, `${entry.name}/${name}: no OAuth client ID`);
-  }
+  expect(
+    JSON.stringify(read(`${dir}/.mcp.json`).mcpServers) === JSON.stringify(connector),
+    `${entry.name}: .mcp.json must be the prd connector octarail (${connector.octarail.url}) and nothing else`,
+  );
 
   const skillsDir = `${dir}/skills`;
   const skills = existsSync(skillsDir) ? readdirSync(skillsDir) : [];
-  expect(skills.length > 0, `${entry.name}: no skills`);
+  const named = new Set();
+
+  expect(skills.includes(entry.name), `${entry.name}: no skill ${entry.name}`);
 
   for (const skill of skills) {
     const path = `${skillsDir}/${skill}/SKILL.md`;
@@ -69,18 +117,30 @@ for (const entry of market.plugins) {
     }
 
     const text = readFileSync(path, 'utf8');
-    const front = text.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? '';
+    const front = frontMatter(text);
 
+    expect(front?.name === skill, `${path}: the front matter's name must be ${skill}`);
     expect(
-      new RegExp(`^name: ${skill}$`, 'm').test(front),
-      `${path}: the front matter's name must be ${skill}`,
+      front?.description && !/^[|>]/.test(front.description),
+      `${path}: the front matter needs a description on one line`,
     );
-    expect(/^description: \S/m.test(front), `${path}: no description`);
-    expect(!removedTools.test(text), `${path}: names a tool the gateway removed`);
 
-    for (const [tool] of text.matchAll(/\boctarail_[a-z_]+/g)) {
-      expect(gatewayTools.has(tool), `${path}: the gateway has no tool ${tool}`);
+    for (const [token] of text.matchAll(/[A-Za-z0-9_-]+/g)) {
+      const name = gatewayName(token);
+
+      if (name === 'octarail_') {
+        // The prefix itself, as in "the octarail_ tools".
+      } else if (name.startsWith('octarail_')) {
+        expect(gatewayTools.includes(name), `${path}: the gateway has no tool ${token}`);
+        named.add(name);
+      } else {
+        expect(!removedTool.test(name), `${path}: names ${token}, a tool the gateway removed`);
+      }
     }
+  }
+
+  for (const tool of gatewayTools) {
+    expect(named.has(tool), `${entry.name}: no skill names ${tool}`);
   }
 }
 

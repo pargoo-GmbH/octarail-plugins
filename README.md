@@ -3,7 +3,7 @@
 A plugin marketplace for Claude Code, in the terminal and in the Claude desktop app, with one plugin, `octarail`. It connects Claude to the [octarail](https://octarail.com) MCP gateway and gives it:
 
 - a connector: the MCP server `octarail` (`https://mcp.octarail.com/`), which signs you in through your organization's account;
-- the skill `octarail`: the order of work with an integration. Load its skills from the gateway with `octarail_list_skills` and `octarail_read_skill` and keep to them, connect it with `octarail_connect`, and send files with `octarail_upload_file`.
+- the skill `task`: the order of work with an integration. Load its skills from the gateway with `octarail_list_skills` and `octarail_read_skill` and keep to them, connect it with `octarail_connect`, and send files with `octarail_upload_file`. Claude loads it by itself before the first gateway tool. In Claude Code you can also start it yourself: `/octarail:task` followed by the task.
 
 The plugin holds no customer data and no integration skills. Those come from the gateway after you sign in, and the gateway's rules come with its tools.
 
@@ -49,10 +49,10 @@ The plugin's server serves one customer, through the general address, so only wh
 
 - Claude Code reads the marketplace from `.claude-plugin/marketplace.json` at the repository root, and the plugin from `plugins/octarail`: `.claude-plugin/plugin.json`, `.mcp.json` and `skills/`.
 - The plugin is a connector and a skill, nothing else. It has no hooks: the gateway sends its rules in the descriptions and results of its `octarail_` tools, and the skill holds the order of work.
-- The skill names the gateway's tools and arguments exactly as the gateway defines them. Change it together with the gateway.
+- The skill names the gateway's tools and arguments exactly as the gateway defines them. Change it together with the gateway. It leaves out what the gateway's own tool texts already say, and it is written in short sentences, after ASD-STE100.
 - Raise the version in `plugin.json` with every change: Claude Code only picks up a new version.
 - Keep the MCP address free of `${user_config.*}`: the Claude desktop app compares the address before it fills in plugin options, so sign-in there fails.
-- `node scripts/check.mjs` checks what the validator does not: the plugin holds only its manifest, `.mcp.json` and skills, and declares no other components; `.mcp.json` is exactly the prd connector; the skill names all four of the gateway's tools and no other or removed one. `claude plugin validate .` and `claude plugin validate plugins/octarail` check the manifests. CI runs all three.
+- `node scripts/check.mjs` checks what the validator does not: the plugin holds only its manifest, `.mcp.json` and skills, and declares no other components; `.mcp.json` is exactly the prd connector; the skill names all four of the gateway's tools and no other or removed one; no sentence in a skill is longer than 25 words. `claude plugin validate .` and `claude plugin validate plugins/octarail` check the manifests. CI runs all three.
 - Merging to `main` releases the plugin: Claude Code reads the marketplace from the default branch, so every install that updates gets it at once. Merge a change to the tools the skill names only once the gateway on prd serves them; test before that by installing from the branch.
 - Release: merge to `main`, then `claude plugin tag plugins/octarail --push`, which tags `octarail--v<version>`. Note the change in `CHANGELOG.md`.
 

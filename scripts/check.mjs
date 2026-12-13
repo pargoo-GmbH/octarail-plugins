@@ -1,5 +1,5 @@
 // Checks what `claude plugin validate` does not: each plugin is the prd connector and skills only, and its skills
-// name exactly the gateway's current tools.
+// name exactly the gateway's current tools, in sentences of at most 25 words.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -52,6 +52,20 @@ const gatewayTools = [
 // Per-integration tools the gateway removed in ADR-031, as a whole tool name with any prefix.
 const removedTool =
   /^[a-z0-9-]*_(gateway_list_skills|gateway_read_skill|begin_image_upload|finish_image_upload|connect)$/;
+
+// Skills are written in short sentences, after ASD-STE100: at most 25 words, a code span counting as one word.
+const maxSentenceWords = 25;
+
+/** The sentences of a Markdown text that are longer than `maxSentenceWords`; headings are not sentences. */
+function longSentences(text) {
+  return text
+    .replace(/`[^`\n]*`/g, 'x')
+    .split('\n')
+    .filter((line) => !line.startsWith('#'))
+    .map((line) => line.replace(/^\s*(?:[-*]|\d+\.)\s+/, ''))
+    .flatMap((line) => line.split(/(?<=[.!?])\s+/))
+    .filter((sentence) => sentence.split(/\s+/).filter(Boolean).length > maxSentenceWords);
+}
 
 /** A tool name as the gateway serves it: Claude Code's `mcp__<server>__` namespace taken off. */
 const gatewayName = (token) =>
@@ -106,7 +120,7 @@ for (const entry of market.plugins) {
   const skills = existsSync(skillsDir) ? readdirSync(skillsDir) : [];
   const named = new Set();
 
-  expect(skills.includes(entry.name), `${entry.name}: no skill ${entry.name}`);
+  expect(skills.length > 0, `${entry.name}: no skills`);
 
   for (const skill of skills) {
     const path = `${skillsDir}/${skill}/SKILL.md`;
@@ -124,6 +138,12 @@ for (const entry of market.plugins) {
       front?.description && !/^[|>]/.test(front.description),
       `${path}: the front matter needs a description on one line`,
     );
+
+    const body = text.replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '');
+
+    for (const sentence of longSentences(`${front?.description ?? ''}\n${body}`)) {
+      errors.push(`${path}: more than ${maxSentenceWords} words: "${sentence.slice(0, 60)}…"`);
+    }
 
     for (const [token] of text.matchAll(/[A-Za-z0-9_-]+/g)) {
       const name = gatewayName(token);

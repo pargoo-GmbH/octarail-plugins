@@ -1,5 +1,5 @@
 ---
-name: task
+name: tentacle
 description: Use before the first call to a tool of the octarail gateway, an MCP server whose tools include octarail_list_integrations. Keep to it for the full task.
 ---
 

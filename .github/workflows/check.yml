@@ -16,8 +16,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Both clients' halves agree
-        run: node scripts/check.mjs
+      - name: Install the check's dependencies
+        run: npm ci
+      - name: Check the plugin's parts
+        run: |
+          node scripts/check.mjs
+          node --test scripts/front-matter.test.mjs
       - name: Install Claude Code
         run: npm install --global @anthropic-ai/claude-code
       - name: Validate the marketplace and the plugin

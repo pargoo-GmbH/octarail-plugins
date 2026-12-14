@@ -1,5 +1,10 @@
 # Changelog
 
+## octarail 0.4.1
+
+- The skill is now `tentacle`. In Claude Code, `/octarail:tentacle` followed by the task starts it by hand; `/octarail:task` no longer exists. The text of the skill is unchanged.
+- The plugin shows as Octarail in Claude's plugin lists (`displayName`). Its name stays `octarail`.
+
 ## octarail 0.4.0
 
 Breaking. Needs the gateway with the shared `octarail_` tools.

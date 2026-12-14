@@ -3,7 +3,7 @@
 A plugin marketplace for Claude Code, in the terminal and in the Claude desktop app, with one plugin, `octarail`. It connects Claude to the [octarail](https://octarail.com) MCP gateway and gives it:
 
 - a connector: the MCP server `octarail` (`https://mcp.octarail.com/`), which signs you in through your organization's account;
-- the skill `task`: Claude starts each task with `octarail_list_integrations`, which gives the customer's integrations and the gateway's rules, and obeys them. The skill adds what the client does: end the turn at a Stop, read the skills again after a summary, find tools with tool search, keep a task on one server, and send files with `octarail_upload_file`. Claude loads it by itself before the first gateway tool. In Claude Code you can also start it yourself: `/octarail:task` followed by the task.
+- the skill `tentacle`: Claude starts each task with `octarail_list_integrations`, which gives the customer's integrations and the gateway's rules, and obeys them. The skill adds what the client does: end the turn at a Stop, read the skills again after a summary, find tools with tool search, keep a task on one server, and send files with `octarail_upload_file`. Claude loads it by itself before the first gateway tool. In Claude Code you can also start it yourself: `/octarail:tentacle` followed by the task.
 
 The plugin holds no customer data and no integration skills. Those come from the gateway after you sign in, and the gateway's rules come with its tools.
 

@@ -25,6 +25,7 @@ const connector = {
 const allowedEntries = new Set(['.claude-plugin', '.mcp.json', 'skills']);
 const allowedManifestKeys = new Set([
   'name',
+  'displayName',
   'version',
   'description',
   'author',

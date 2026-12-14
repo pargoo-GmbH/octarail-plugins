@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "description": "Tooling for scripts/check.mjs; the plugins themselves have no dependencies.",
+  "scripts": {
+    "check": "node scripts/check.mjs && node --test scripts/front-matter.test.mjs"
+  },
+  "devDependencies": {
+    "yaml": "2.9.1"
+  }
+}

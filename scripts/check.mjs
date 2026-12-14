@@ -1,6 +1,8 @@
 // Checks what `claude plugin validate` does not: each plugin is the prd connector and skills only, and its skills
 // start with the gateway's entry tool and name no tool the gateway does not have, in sentences of at most 25 words.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
+import { skillFrontMatter } from './front-matter.mjs';
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const errors = [];
@@ -76,22 +78,6 @@ function longSentences(text) {
 const gatewayName = (token) =>
   token.startsWith('mcp__') ? token.slice(token.lastIndexOf('__') + 2) : token;
 
-/** The front matter's `key: value` lines, one line each, quotes taken off. */
-function frontMatter(text) {
-  const block = text.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n/)?.[1];
-  const values = {};
-
-  for (const line of block?.split('\n') ?? []) {
-    const match = line.match(/^([A-Za-z-]+):\s*(.*?)\s*$/);
-
-    if (match) {
-      values[match[1]] = match[2].replace(/^(["'])(.*)\1$/, '$2');
-    }
-  }
-
-  return block === undefined ? undefined : values;
-}
-
 const market = read('.claude-plugin/marketplace.json');
 
 for (const entry of market.plugins) {
@@ -117,12 +103,14 @@ for (const entry of market.plugins) {
   }
 
   expect(
-    JSON.stringify(read(`${dir}/.mcp.json`).mcpServers) === JSON.stringify(connector),
+    isDeepStrictEqual(read(`${dir}/.mcp.json`).mcpServers, connector),
     `${entry.name}: .mcp.json must be the prd connector octarail (${connector.octarail.url}) and nothing else`,
   );
 
   const skillsDir = `${dir}/skills`;
-  const skills = existsSync(skillsDir) ? readdirSync(skillsDir) : [];
+  const skills = existsSync(skillsDir)
+    ? readdirSync(skillsDir).filter((name) => !name.startsWith('.'))
+    : [];
   const named = new Set();
 
   expect(skills.length > 0, `${entry.name}: no skills`);
@@ -136,17 +124,20 @@ for (const entry of market.plugins) {
     }
 
     const text = readFileSync(path, 'utf8');
-    const front = frontMatter(text);
+    const front = skillFrontMatter(text);
 
-    expect(front?.name === skill, `${path}: the front matter's name must be ${skill}`);
+    for (const problem of front.errors) {
+      errors.push(`${path}: ${problem}`);
+    }
+
     expect(
-      front?.description && !/^[|>]/.test(front.description),
-      `${path}: the front matter needs a description on one line`,
+      front.values.name === undefined || front.values.name === skill,
+      `${path}: the front matter's name must be ${skill}`,
     );
 
     const body = text.replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '');
 
-    for (const sentence of longSentences(`${front?.description ?? ''}\n${body}`)) {
+    for (const sentence of longSentences(`${front.values.description ?? ''}\n${body}`)) {
       errors.push(`${path}: more than ${maxSentenceWords} words: "${sentence.slice(0, 60)}…"`);
     }
 
